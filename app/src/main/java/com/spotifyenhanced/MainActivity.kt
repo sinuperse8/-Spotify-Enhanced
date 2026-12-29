@@ -19,6 +19,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -46,12 +47,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
@@ -96,7 +99,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val duration = durationMs.coerceAtLeast(1L)
-            var livePosition by mutableLongStateOf(positionMs)
+            var livePosition by remember { mutableLongStateOf(positionMs) }
             LaunchedEffect(isPlaying, positionMs, positionAnchor, durationMs, isSeeking) {
                 if (!isSeeking) {
                     while (true) {
@@ -202,30 +205,43 @@ class MainActivity : ComponentActivity() {
                             Text(artist, color = Muted, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 1)
 
                             Spacer(Modifier.height(22.dp))
-                            Slider(
-                                value = animatedProgress,
-                                onValueChange = {
-                                    isSeeking = true
-                                    seekPreview = it
-                                },
-                                onValueChangeFinished = {
-                                    controller?.transportControls?.seekTo((seekPreview * duration).toLong())
-                                    positionMs = (seekPreview * duration).toLong()
-                                    positionAnchor = SystemClock.elapsedRealtime()
-                                    isSeeking = false
-                                },
-                                valueRange = 0f..1f,
-                                enabled = controller != null && durationMs > 0L,
-                                modifier = Modifier.fillMaxWidth().height(26.dp),
-                                colors = SliderDefaults.colors(
-                                    thumbColor = Color.White,
-                                    activeTrackColor = Accent,
-                                    inactiveTrackColor = Color(0xFF39423C),
-                                    disabledThumbColor = Color(0xFF657168),
-                                    disabledActiveTrackColor = Color(0xFF657168),
-                                    disabledInactiveTrackColor = Color(0xFF29302B)
+                            Box(modifier = Modifier.fillMaxWidth().height(26.dp)) {
+                                Slider(
+                                    value = animatedProgress,
+                                    onValueChange = {
+                                        isSeeking = true
+                                        seekPreview = it
+                                    },
+                                    onValueChangeFinished = {
+                                        controller?.transportControls?.seekTo((seekPreview * duration).toLong())
+                                        positionMs = (seekPreview * duration).toLong()
+                                        positionAnchor = SystemClock.elapsedRealtime()
+                                        isSeeking = false
+                                    },
+                                    valueRange = 0f..1f,
+                                    enabled = controller != null && durationMs > 0L,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = Color.White,
+                                        activeTrackColor = Accent,
+                                        inactiveTrackColor = Color(0xFF39423C),
+                                        disabledThumbColor = Color(0xFF657168),
+                                        disabledActiveTrackColor = Color(0xFF657168),
+                                        disabledInactiveTrackColor = Color(0xFF29302B)
+                                    )
                                 )
-                            )
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val sweep = shimmerPosition
+                                    if (animatedProgress > 0.02f && sweep in 0f..1f) {
+                                        val x = size.width * animatedProgress * sweep
+                                        drawCircle(
+                                            color = Color.White.copy(alpha = 0.72f),
+                                            radius = 2.2.dp.toPx(),
+                                            center = Offset(x, size.height / 2f)
+                                        )
+                                    }
+                                }
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
